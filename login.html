@@ -1,0 +1,406 @@
+<!doctype html>   
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Eye-Blink Assistive System - Login / Signup</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', Arial, sans-serif; /* modern clean font */
+    color: #f1f1f1; /* softer white for readability */
+    background: url("{{ url_for('static', filename='home-bg-new.png') }}") no-repeat center center fixed;
+    background-size: cover;
+}
+
+header {
+    background: rgba(0,0,0,0.6);
+    padding: 20px 0 10px 0; /* reduced bottom padding */
+    text-align:center;
+}
+
+header h1 {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    margin-bottom: 10px; /* same spacing as login */
+    font-size: 30px;      /* slightly bigger like login */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+header h1 .logo {
+    height: 70px;
+    width: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    padding: 5px;
+}
+
+nav a {
+    color: #ffcc00; /* yellow-gold for nav */
+    margin: 0 12px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 20px; /* slightly bigger */
+    letter-spacing: 0.5px;
+}
+nav a:hover, nav a:focus {
+    color: #ffffff; /* white on hover/focus */
+}
+
+.auth-container {
+    max-width: 400px;
+    margin: 80px auto; /* slightly smaller top margin */
+    background: rgba(0,0,0,0.7); /* slightly darker for contrast */
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+    position: relative;
+}
+
+#messagePopup {
+    position: absolute;
+    top: 170px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    max-width: 400px;
+    background: #3498db;
+    color: #fff;
+    padding: 15px 25px;
+    border-radius: 8px;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    opacity: 0;
+    transition: opacity 0.4s;
+    z-index: 9999;
+}
+
+.auth-tabs {
+    display:flex;
+    justify-content:space-around;
+    margin-bottom:20px;
+}
+.auth-tabs button {
+    flex:1;
+    padding:10px;
+    cursor:pointer;
+    background:#333;
+    border:none;
+    color:#fff;
+    font-weight:bold;
+    transition:0.3s;
+    border-radius:5px;
+    font-size: 17px;
+}
+.auth-tabs button.active { background:#ff6b35; }
+
+.auth-form { display:none; }
+.auth-form.active { display:block; }
+
+input {
+    width: 90%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 5px;
+    font-size: 17px;           /* your size */
+    color: #000000;               /* white text */
+    
+}
+.auth-form .btn {
+    display:inline-block;
+    margin-top:10px;
+    padding:12px 20px;
+    background:#ff6b35;
+    color:#fff;
+    font-weight:bold;
+    border-radius:5px;
+    cursor:pointer;
+    border:none;
+    transition:0.3s;
+    font-size: 17px;
+}
+.auth-form .btn:hover, .auth-form .btn:focus { background:#55efc4; outline: 3px solid #ffcc00; outline-offset: 2px; }
+
+.error {
+    color:#ff4444;
+    font-size:14px;
+    margin-top:-5px;
+    margin-bottom:10px;
+    display:none;
+}
+
+#startReading {
+    display:inline-block;
+    margin-top:20px;
+    padding:12px 20px;
+    background:#00b894;
+    color:#fff;
+    font-weight:bold;
+    font-size: 17px;
+    border-radius:5px;
+    cursor:pointer;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+#startReading:hover, #startReading:focus { background:#55efc4; outline:3px solid #ffcc00; outline-offset:2px; }
+
+footer {
+    background: rgba(0,0,0,0.6);
+    text-align:center;
+    padding:10px;
+    position:fixed;
+    width:100%;
+    bottom:0;
+    color:#dddddd;
+}
+</style>
+</head>
+<body>
+<header>
+<h1 data-read="Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System">
+        <img src="{{ url_for('static', filename='logo final.png') }}" alt="Logo" class="logo">
+        Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System
+    </h1>
+<br><br>
+<nav>
+    <a href="{{ url_for('home') }}" data-read="Home">Home</a>
+    <a href="{{ url_for('login') }}" data-read="Login">Login</a>
+    <a href="{{ url_for('reader') }}" data-read="Assistive Reader">Assistive Reader</a>
+    <a href="{{ url_for('mouse') }}" data-read="Hands-Free Mouse">Hands-Free Mouse</a>
+    <a href="{{ url_for('database_page') }}" data-read="View Logs">View Logs</a>            
+    <a href="{{ url_for('contact') }}" data-read="Contact Us">Contact Us</a>
+    <a href="{{ url_for('about') }}" data-read="About Us">About Us</a>
+</nav>
+</header>
+
+ <!-- Popup message -->
+  <div id="messagePopup"></div>
+
+<div class="auth-container">
+
+  <div class="auth-tabs">
+    <button id="loginTab" class="active" data-read="Login Tab">Login</button>
+    <button id="signupTab" data-read="Sign Up Tab">Sign Up</button>
+  </div>
+
+<!-- Login Form -->
+<form id="loginForm" class="auth-form active">
+  <input type="text" id="loginUsername" placeholder="Enter Username" data-read="Username">
+  <div id="loginUserError" class="error" data-read="Username is required">Username is required.</div>
+
+  <input type="password" id="loginPassword" placeholder="Enter Password" data-read="Password">
+  <div id="loginPassError" class="error" data-read="Password must be at least 6 characters">Password must be at least 6 characters.</div>
+
+  <button type="submit" class="btn" data-read="Login Button">Login</button>
+</form>
+
+<!-- Signup Form -->
+<form id="signupForm" class="auth-form">
+  <input type="text" id="signupUsername" placeholder="Choose Username" data-read="Username">
+  <div id="signupUserError" class="error" data-read="Username is required">Username is required.</div>
+
+  <input type="email" id="signupEmail" placeholder="Enter Email" data-read="Email">
+  <div id="signupEmailError" class="error" data-read="Valid email is required">Valid email is required.</div>
+
+  <input type="password" id="signupPassword" placeholder="Create Password" data-read="Password">
+  <div id="signupPassError" class="error" data-read="Password must be at least 6 characters">Password must be at least 6 characters.</div>
+
+  <button type="submit" class="btn" data-read="Sign Up Button">Sign Up</button>
+</form>
+
+<div id="startReading" data-read="Click to Read Aloud">Click Here to Read Aloud</div>
+</div>
+
+<footer>
+<small data-read="© 2025 Smart Eye-Blink Assistive System">© 2025 Smart Eye-Blink Assistive System</small>
+</footer>
+
+<script>
+// --- Speech synthesis helper ---
+function speak(text){
+    const synth = window.speechSynthesis;
+    if(synth.speaking) synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1;
+    utter.pitch = 1;
+    synth.speak(utter);
+}
+
+// Show popup message + speak
+function showMessage(text){
+    const msgDiv = document.getElementById("messagePopup");
+    msgDiv.textContent = text;
+    msgDiv.style.display = "block";
+    msgDiv.offsetHeight; 
+    msgDiv.style.opacity = 1;
+    msgDiv.style.transform = "translateX(-50%)";
+    speak(text);
+    setTimeout(()=>{
+        msgDiv.style.opacity = 0;
+        msgDiv.style.transform = "translateX(-50%) translateY(-20px)";
+        setTimeout(()=>{ msgDiv.style.display="none"; }, 400);
+    }, 4000);
+}
+
+// Show error visually + speak
+function showError(elementId, message){
+    const el = document.getElementById(elementId);
+    if(el){
+        el.style.display = "block";
+        el.textContent = message;
+        speak(message);
+    }
+}
+function hideError(elementId){
+    const el = document.getElementById(elementId);
+    if(el){ el.style.display = "none"; }
+}
+
+// Full page read aloud
+document.getElementById('startReading').addEventListener('click', ()=>{
+    const elements = document.querySelectorAll('header h1, nav a, .auth-container input, .auth-container button, .auth-container .error, footer small');
+    let fullText = '';
+    elements.forEach(el => fullText += (el.getAttribute('data-read') || el.textContent) + '. ');
+    speak(fullText);
+});
+
+// Hover/focus read aloud
+document.querySelectorAll('a, button, input, [data-read], h1, h2, p, small').forEach(el=>{
+    const text = el.getAttribute('data-read') || el.textContent;
+    el.addEventListener('mouseenter', ()=>speak(text));
+    el.addEventListener('focus', ()=>speak(text));
+});
+
+// Tab switching
+const loginTab = document.getElementById("loginTab");
+const signupTab = document.getElementById("signupTab");
+const loginForm = document.getElementById("loginForm");
+const signupForm = document.getElementById("signupForm");
+
+loginTab.addEventListener("click", ()=>{
+    loginTab.classList.add("active"); signupTab.classList.remove("active");
+    loginForm.classList.add("active"); signupForm.classList.remove("active");
+});
+signupTab.addEventListener("click", ()=>{
+    signupTab.classList.add("active"); loginTab.classList.remove("active");
+    signupForm.classList.add("active"); loginForm.classList.remove("active");
+});
+
+async function loginUser(event) {
+    event.preventDefault();
+    const username = document.getElementById('loginUsername').value;
+    const password = document.getElementById('loginPassword').value;
+
+    try {
+        const res = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            // Use your popup message instead of alert
+            if (data.is_admin) {
+                showMessage("Welcome Admin! Redirecting to View Logs...");
+            } else {
+                showMessage("Login successful! Redirecting to Assistive Reader...");
+            }
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 4000);
+        } else {
+            showMessage(data.error || "Login failed!");
+        }
+    } catch (err) {
+        console.error(err);
+        showMessage("Server error, try again.");
+    }
+}
+
+document.getElementById('loginForm').addEventListener('submit', loginUser);
+
+// --- Signup submit ---
+signupForm.addEventListener("submit", async function(e){
+    e.preventDefault();
+    let valid = true;
+    const signupUsername = document.getElementById("signupUsername");
+    const signupEmail = document.getElementById("signupEmail");
+    const signupPassword = document.getElementById("signupPassword");
+
+    hideError("signupUserError");
+    hideError("signupEmailError");
+    hideError("signupPassError");
+
+    if(signupUsername.value.trim()===""){
+        showError("signupUserError","Username is required");
+        valid=false;
+    }
+    const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+    if(!emailPattern.test(signupEmail.value)){
+        showError("signupEmailError","Valid email is required");
+        valid=false;
+    }
+    if(signupPassword.value.length<6){
+        showError("signupPassError","Password must be at least 6 characters");
+        valid=false;
+    }
+
+    if(valid){
+        try{
+            const response = await fetch("/signup", {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({
+                    username: signupUsername.value.trim(),
+                    email: signupEmail.value.trim(),
+                    password: signupPassword.value
+                })
+            });
+            const data = await response.json();
+            if(response.ok){
+                showMessage("Signup successful. Please login now");
+                setTimeout(()=>{
+                    signupUsername.value=""; signupEmail.value=""; signupPassword.value="";
+                    loginTab.click();
+                }, 3500);
+            } else {
+                showMessage(data.error || "Signup failed");
+            }
+        } catch(err){
+            showMessage("Server error. Is Flask running?");
+        }
+    }
+});
+
+// --- Speak user typing with debounce ---
+function speakTyping(inputElement, options={mode:"char", rate:0.9, pitch:1}) {
+    let timeout;
+    inputElement.addEventListener("input", () => {
+        clearTimeout(timeout);
+        const value = inputElement.value;
+        if(!value) return;
+        timeout = setTimeout(()=>{
+            let textToSpeak="";
+            if(inputElement.type==="password"){ textToSpeak="star"; }
+            else if(inputElement.type==="email"){ textToSpeak=value; }
+            else { textToSpeak=value.slice(-1); }
+            speak(textToSpeak);
+        }, 250);
+    });
+}
+speakTyping(document.getElementById("loginUsername"));
+speakTyping(document.getElementById("loginPassword"));
+speakTyping(document.getElementById("signupUsername"));
+speakTyping(document.getElementById("signupEmail"));
+speakTyping(document.getElementById("signupPassword"));
+</script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!doctype html>   
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>View Logs - Smart Eye-Blink Assistive System</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', Arial, sans-serif;
+    color: #f1f1f1;
+    background: url("{{ url_for('static', filename='home-bg-new.png') }}") no-repeat center center fixed;
+    background-size: cover;
+}
+
+header, footer {
+    background: rgba(0, 0, 0, 0.6);
+    text-align: center;
+    padding: 20px 0 10px 0;
+}
+
+header h1 {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    margin-bottom: 10px;
+    font-size: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+header h1 .logo {
+    height: 70px;
+    width: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    padding: 5px;
+}
+
+nav a {
+    color: #ffcc00;
+    margin: 0 12px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+}
+nav a:hover, nav a:focus {
+    color: #ffffff;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 50px auto;
+    background: rgba(0,0,0,0.7);
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.container-heading {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    color: #ffffff;
+    background-color: rgba(255, 107, 53, 0.8);
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 20px;
+}
+
+.tabs {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+.tabs button {
+    padding: 10px 20px;
+    margin: 0 5px;
+    border: none;
+    border-radius: 5px;
+    background: #3f51b5;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 17px;
+}
+.tabs button.active {
+    background: #ffcc00;
+    color: #000;
+}
+
+section { display: none; }
+section.active { display: block; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background: rgba(255,255,255,0.9);
+    color: #000;
+}
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: left;
+}
+th { background: #e0e0e0; }
+
+.btn {
+    display: inline-block;
+    padding: 12px 20px;
+    margin: 10px;
+    border-radius: 6px;
+    background: #ff6b35;
+    color: #fff;
+    text-decoration: none;
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+.btn:hover, .btn:focus {
+    background: #ff884d;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+#startReading {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 20px;
+    background: #00b894;
+    color: #fff;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    font-size: 17px;
+}
+#startReading:hover, #startReading:focus {
+    background: #55efc4;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+footer {
+    color: #dddddd;
+}
+</style>
+</head>
+<body data-is-admin="{{ 'true' if session.get('username') == 'admin' else 'false' }}">
+<header>
+<h1 data-read="Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System">
+        <img src="{{ url_for('static', filename='logo final.png') }}" alt="Logo" class="logo">
+        Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System
+</h1>
+<nav>
+    <a href="{{ url_for('home') }}" data-read="Home">Home</a>
+    
+    {% if not session.get('user_logged_in') %}
+        <a href="{{ url_for('login') }}" data-read="Login">Login</a>
+    {% else %}
+        <a href="{{ url_for('logout') }}" data-read="Logout" style="color:#fd1b1b;">Logout</a>
+    {% endif %}
+
+    <a href="{{ url_for('reader') }}" data-read="Assistive Reader">Assistive Reader</a>
+    <a href="{{ url_for('mouse') }}" data-read="Hands-Free Mouse">Hands-Free Mouse</a>
+    <a href="{{ url_for('database_page') }}" data-read="View Logs">View Logs</a>            
+    <a href="{{ url_for('contact') }}" data-read="Contact Us">Contact Us</a>
+    <a href="{{ url_for('about') }}" data-read="About Us">About Us</a>
+</nav>
+</header>
+
+<div class="container">
+<h2 data-read="View Logs" class="container-heading logs-heading">View Logs</h2>
+
+<div class="tabs">
+  {% if session.get('username') == 'admin' %}
+  <button class="tab-btn active" data-tab="users" data-read="Users Tab">Users</button>
+  <button class="tab-btn" data-tab="contactMessages" data-read="Contact Messages Tab">Contact Messages</button>
+  {% endif %}
+  <button class="tab-btn {% if session.get('username') != 'admin' %}active{% endif %}" data-tab="dbLogs" data-read="Users Logs Details Tab">Users Logs</button>
+  <button class="tab-btn" data-tab="readerEvents" data-read="Reader Events Tab">Reader Events</button>
+  <button class="tab-btn" data-tab="mouseEvents" data-read="Mouse Events Tab">Mouse Events</button>
+</div>
+
+{% if session.get('username') == 'admin' %}
+<section id="users" class="active">
+  <table id="usersTable" data-read="Users Table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Created At</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section id="contactMessages">
+  <table id="contactMessagesTable" data-read="Contact Messages Table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Message</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+{% endif %}
+
+<section id="dbLogs" class="{% if session.get('username') != 'admin' %}active{% endif %}">
+  <table id="dbLogsTable" data-read="Database Logs Table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Action</th>
+        <th>User</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section id="readerEvents">
+  <table id="readerEventsTable" data-read="Reader Events Table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Event Type</th>
+        <th>Reader ID</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section id="mouseEvents">
+  <table id="mouseEventsTable" data-read="Mouse Events Table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Event Type</th>
+        <th>Element</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<div style="text-align: center; margin-top: 20px;">
+    <div id="startReading" data-read="Click to read the full page aloud">
+        Click Here to Read Aloud
+    </div>
+</div>
+</div>
+
+<footer>
+<small data-read="© 2025 Smart Eye-Blink Assistive System">© 2025 Smart Eye-Blink Assistive System</small>
+</footer>
+
+<script>
+// Tab switching
+const buttons = document.querySelectorAll('.tab-btn');
+const sections = document.querySelectorAll('section');
+buttons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    buttons.forEach(b => b.classList.remove('active'));
+    sections.forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Speech function
+function speak(text) {
+  const synth = window.speechSynthesis;
+  if (synth.speaking) synth.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1;
+  utter.pitch = 1;
+  synth.speak(utter);
+}
+
+// Hover/focus speech
+const interactiveElements = document.querySelectorAll('a, button, [data-read], h1, h2, th, td, footer small');
+interactiveElements.forEach(el => {
+  const text = el.getAttribute('data-read') || el.textContent;
+  el.addEventListener('mouseenter', () => speak(text));
+  el.addEventListener('focus', () => speak(text));
+});
+
+// Full-page read aloud
+document.getElementById('startReading').addEventListener('click', () => {
+  const elementsToRead = document.querySelectorAll('header h1, nav a, .container h2, .tabs button, section table, footer small');
+  let fullText = '';
+  elementsToRead.forEach(el => fullText += (el.getAttribute('data-read') || el.textContent) + '. ');
+  speak(fullText);
+});
+const tableColumns = {
+  'usersTable': ['id', 'username', 'email', 'created_at'],
+  'contactMessagesTable': ['id', 'name', 'email', 'message', 'created_at'],
+  'dbLogsTable': ['id', 'action', 'user', 'timestamp'],
+  'readerEventsTable': ['id', 'event_type', 'reader_id', 'timestamp'],
+  'mouseEventsTable': ['id', 'event_type', 'element', 'timestamp']
+};
+
+async function fetchData(url, tableId) {
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    const tbody = document.getElementById(tableId).querySelector('tbody');
+    tbody.innerHTML = '';
+    const columns = tableColumns[tableId];  // ✅ use correct order
+    data.forEach(row => {
+      const tr = document.createElement('tr');
+      columns.forEach(col => {
+        const td = document.createElement('td');
+        td.textContent = row[col] || '';
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error('Error fetching data:', err);
+  }
+}
+const isAdmin = document.body.dataset.isAdmin === 'true';
+
+// Admin-only
+if (isAdmin) {
+  fetchData('/api/users', 'usersTable');
+  fetchData('/api/contactMessages', 'contactMessagesTable');
+}
+
+// Common tables (admins see all, users see only their own)
+fetchData('/api/dbLogs', 'dbLogsTable');
+fetchData('/api/readerEvents', 'readerEventsTable');
+fetchData('/api/mouseEvents', 'mouseEventsTable');
+
+</script>
+</body>
+</html>

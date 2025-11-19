@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Eye-Blink Assistive System - Home</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', Arial, sans-serif;
+    color: #f1f1f1;
+    background: url("{{ url_for('static', filename='home-bg-new.png') }}") no-repeat center center fixed;
+    background-size: cover;
+}
+
+header {
+    background: rgba(0,0,0,0.6);
+    padding: 20px 0 10px 0; /* same as login page */
+    text-align: center;
+}
+
+header h1 {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    margin-bottom: 10px; /* same spacing as login */
+    font-size: 30px;      /* slightly bigger like login */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+header h1 .logo {
+    height: 70px;
+    width: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    padding: 5px;
+}
+
+nav {
+    margin-top: 10px;
+}
+
+nav a {
+    color: #ffcc00;
+    margin: 0 12px; /* same spacing as login nav */
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+}
+nav a:hover, nav a:focus {
+    color: #ffffff;
+}
+
+.hero {
+    text-align: center;
+    padding: 100px 20px;
+    background: rgba(0, 0, 0, 0.5);
+}
+.hero h2 {
+    font-size: 32px;
+    margin-bottom: 15px;
+    color: #ffffff;
+}
+.hero p {
+    font-size: 18px;
+    max-width: 600px;
+    margin: 0 auto 20px;
+    line-height: 1.8;
+    color: #f1f1f1;
+}
+
+.btn, #startReading {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 20px;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 17px;
+    color: #fff;
+    text-decoration: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    cursor: pointer;
+}
+
+.btn {
+    background: #ff6b35;
+}
+.btn:hover, .btn:focus {
+    background: #55efc4;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+#startReading {
+    background: #00b894;
+}
+#startReading:hover, #startReading:focus {
+    background: #55efc4;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+/* Assistive Voice Activation Box */
+#assistiveBox {
+    position: fixed;
+    bottom: 80px;
+    right: 25px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #ffcc00;
+    border: 2px solid #ffcc00;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    width: 240px;
+    box-shadow: 0 0 10px #ffcc00;
+    animation: glowPulse 2s infinite;
+    cursor: pointer;
+    z-index: 999;
+    transition: all 0.3s ease;
+}
+#assistiveBox:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: scale(1.05);
+    box-shadow: 0 0 20px #fff;
+}
+@keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 10px #ffcc00; }
+    50% { box-shadow: 0 0 20px #ffffff; }
+}
+
+footer {
+    background: rgba(0,0,0,0.6);
+    text-align: center;
+    padding: 10px;
+    position: fixed;
+    width: 100%;
+    bottom: 0;
+    color: #dddddd;
+}
+</style>
+</head>
+<body>
+<header>
+      <h1 data-read="Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System">
+        <img src="{{ url_for('static', filename='logo final.png') }}" alt="Logo" class="logo">
+        Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System
+    </h1>
+<nav>
+    <a href="{{ url_for('home') }}" data-read="Home">Home</a>
+    
+    {% if not session.get('user_logged_in') %}
+        <a href="{{ url_for('login') }}" data-read="Login">Login</a>
+    {% else %}
+        <a href="{{ url_for('logout') }}" data-read="Logout" style="color:#fd1b1b;">Logout</a>
+    {% endif %}
+
+    <a href="{{ url_for('reader') }}" data-read="Assistive Reader">Assistive Reader</a>
+    <a href="{{ url_for('mouse') }}" data-read="Hands-Free Mouse">Hands-Free Mouse</a>
+    <a href="{{ url_for('database_page') }}" data-read="View Logs">View Logs</a>            
+    <a href="{{ url_for('contact') }}" data-read="Contact Us">Contact Us</a>
+    <a href="{{ url_for('about') }}" data-read="About Us">About Us</a>
+</nav>
+</header>
+
+<section class="hero">
+<h2 data-read="Empowering Accessibility with Eye-Blink Control and Hands-Free Mouse">Empowering Accessibility with Eye-Blink Control and Hands-Free Mouse</h2>
+<p data-read="Read printed and digital text, control your computer hands-free, and experience independence with our assistive technology.">Read printed and digital text, control your computer hands-free, and experience independence with our assistive technology.</p>
+
+<a class="btn" href="{{ url_for('static', filename='SmartEyeApp.zip') }}" download 
+   data-read="Download App" id="downloadApp">Download App</a>
+<a class="btn" href="{{ url_for('about') }}" data-read="learn more" id="learnMore">Learn More</a>
+
+<!-- Button to start reading the whole page -->
+<div id="startReading" data-read="Click Here to Read Aloud">Click Here to Read Aloud</div>
+</section>
+
+<!-- 🔊 Hands-Free Mouse Voice Activation Box -->
+<div id="assistiveBox" data-read="Say command Start Mouse to activate Hands Free Mouse. You can also click this box to open Hands Free Mouse.">
+  🎤 Say: <strong>“Start Mouse”</strong><br>
+  or <u>Click here</u> to activate Hands-Free Mode
+</div>
+
+<footer>
+<small data-read="© 2025 Smart Eye-Blink Assistive System">© 2025 Smart Eye-Blink Assistive System</small>
+</footer>
+
+<script>
+// 🔊 Automatically read instruction on load
+window.addEventListener('load', () => {
+    const box = document.getElementById('assistiveBox');
+    speak(box.getAttribute('data-read'));
+});
+
+// 🔊 Speak again when hovered or focused
+const assistiveBox = document.getElementById('assistiveBox');
+assistiveBox.addEventListener('mouseenter', () => speak(assistiveBox.getAttribute('data-read')));
+assistiveBox.addEventListener('focus', () => speak(assistiveBox.getAttribute('data-read')));
+
+// 🖱️ Make it clickable to open Hands-Free Mouse page
+assistiveBox.addEventListener('click', () => {
+    speak("Opening Hands Free Mouse");
+    window.location.href = "{{ url_for('mouse') }}";
+});
+
+// 🎤 Voice Command Activation for Hands-Free Mouse (safe version)
+const voiceTriggers = [
+  "start mouse", "start real mouse", "open mouse", 
+  "activate mouse", "begin mouse", "hands free mode"
+];
+
+if ('webkitSpeechRecognition' in window) {
+  const recognition = new webkitSpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  let listeningActive = false; // to delay listening after TTS
+
+  recognition.onresult = (event) => {
+    if (!listeningActive) return; // ignore if still muted after speech
+    const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+    console.log("Heard:", transcript);
+
+    for (const phrase of voiceTriggers) {
+      if (transcript.includes(phrase)) {
+        speak("Voice command recognized. Opening Hands Free Mouse.");
+        window.location.href = "{{ url_for('mouse') }}";
+        recognition.stop();
+        return;
+      }
+    }
+  };
+
+  recognition.onerror = (e) => console.error("Voice recognition error:", e.error);
+  recognition.onend = () => recognition.start(); // keep listening
+
+  // Start recognition with small delay to avoid TTS feedback
+  window.addEventListener('load', () => {
+    speak("Say command Start Mouse to activate Hands Free Mouse.");
+    setTimeout(() => {
+      listeningActive = true;
+      recognition.start();
+      console.log("🎤 Voice recognition active and listening...");
+    }, 4000); // waits 4 seconds before active listening
+  });
+} else {
+  console.warn("Speech Recognition not supported in this browser.");
+}
+
+// Function to speak text
+function speak(text) {
+    const synth = window.speechSynthesis;
+    if(synth.speaking) synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1;
+    utter.pitch = 1;
+    synth.speak(utter);
+}
+
+// 1️⃣ Page Read Aloud Button
+function readFullPage() {
+    const elementsToRead = document.querySelectorAll('header h1, nav a, .hero h2, .hero p, .hero .btn, footer small');
+    let fullText = '';
+    elementsToRead.forEach(el => { fullText += el.textContent + '. '; });
+    speak(fullText);
+}
+
+document.getElementById('startReading').addEventListener('click', readFullPage);
+
+// 2️⃣ Element Hover / Focus Read Aloud
+const interactiveElements = document.querySelectorAll('a, button, [data-read], h1, h2, p, small');
+interactiveElements.forEach(el => {
+    const text = el.getAttribute('data-read') || el.textContent;
+    el.addEventListener('mouseenter', () => speak(text));
+    el.addEventListener('focus', () => speak(text));
+});
+
+// 3️⃣ Special clicks for blind users
+document.getElementById('downloadApp').addEventListener('click', () => speak("Downloading App"));
+document.getElementById('learnMore').addEventListener('click', () => speak("About Us"));
+</script>
+</body>
+</html>

@@ -1,0 +1,569 @@
+<!doctype html>   
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hands-Free Mouse - Smart Eye-Blink Assistive System</title>
+<link rel="stylesheet" href="css/style.css">
+
+<script src="https://cdn.socket.io/4.3.2/socket.io.min.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', Arial, sans-serif;
+    color: #f1f1f1;
+    background: url("{{ url_for('static', filename='home-bg-new.png') }}") no-repeat center center fixed;
+    background-size: cover;
+}
+
+header, footer {
+    background: rgba(0,0,0,0.6);
+    text-align: center;
+    padding: 20px 0 10px 0;
+}
+
+header h1 {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    margin-bottom: 10px;
+    font-size: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+header h1 .logo {
+    height: 70px;
+    width: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    padding: 5px;
+}
+
+nav a {
+    color: #ffcc00;
+    margin: 0 12px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+}
+nav a:hover, nav a:focus {
+    color: #ffffff;
+}
+
+.container {
+    max-width: 800px;
+    margin: 50px auto;
+    background: rgba(0,0,0,0.7);
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+}
+.container-heading {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    color: #ffffff;      
+    background-color: rgba(255, 107, 53, 0.8);  
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-block; 
+    margin-bottom: 15px;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+.instructions {
+    line-height: 1.6;
+    margin-top: 20px;
+}
+
+.voice-instructions {
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid #ffcc00;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 25px;
+    text-align: left;
+    font-size: 16px;
+    color: #fff;
+    animation: fadeIn 1s ease-in-out;
+}
+
+.voice-instructions h3 {
+    color: #ffcc00;
+    font-size: 20px;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.voice-instructions ul {
+    list-style: inside disc;
+    line-height: 1.6;
+}
+
+.voice-instructions li strong {
+    color: #00b894;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.status {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(255,255,255,0.9);
+    color: #000;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+}
+
+#mouseArea {
+    width: 100%;
+    height: 400px;
+    margin-top: 20px;
+    background: rgba(255,255,255,0.2);
+    border: 2px dashed #fff;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+}
+
+#cursor {
+    width: 20px;
+    height: 20px;
+    background: #ffcc00;
+    border-radius: 50%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.btn, #startReading {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 20px;
+    font-weight: bold;
+    border-radius: 5px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.btn {
+   background: #00b894;
+    color: #fff;
+    font-size: 17px;
+}
+.btn:hover, .btn:focus {
+    background: #ff884d;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+#startReading {
+    background: #00b894;
+    color: #fff;
+    font-size: 17px;
+}
+#startReading:hover, #startReading:focus {
+    background: #55efc4;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+footer {
+    color: #dddddd;
+}
+</style>
+</head>
+<body>
+<header>
+<h1 data-read="Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System">
+        <img src="{{ url_for('static', filename='logo final.png') }}" alt="Logo" class="logo">
+        Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System
+</h1>
+<nav>
+    <a href="{{ url_for('home') }}" data-read="Home">Home</a>
+    
+    {% if not session.get('user_logged_in') %}
+        <a href="{{ url_for('login') }}" data-read="Login">Login</a>
+    {% else %}
+        <a href="{{ url_for('logout') }}" data-read="Logout" style="color:#fd1b1b;">Logout</a>
+    {% endif %}
+
+    <a href="{{ url_for('reader') }}" data-read="Assistive Reader">Assistive Reader</a>
+    <a href="{{ url_for('mouse') }}" data-read="Hands-Free Mouse">Hands-Free Mouse</a>
+    <a href="{{ url_for('database_page') }}" data-read="View Logs">View Logs</a>            
+    <a href="{{ url_for('contact') }}" data-read="Contact Us">Contact Us</a>
+    <a href="{{ url_for('about') }}" data-read="About Us">About Us</a>
+</nav>
+</header>
+
+<div class="container">
+<h2 data-read="Hands-Free Mouse" class="container-heading mouse-heading">Hands-Free Mouse</h2>
+<div class="instructions" data-read="Instructions for hands-free mouse control">
+    <p>This module allows you to control your mouse using eye-blink gestures detected by the Smart Eye-Blink Assistive System.</p>
+    <p>Instructions:</p>
+    <ul>
+        <li data-read="Move your nose to control the cursor">Move your nose to control the cursor.</li>
+        <li data-read="Blink to perform a click">Blink to perform a click.</li>
+        <li data-read="Keep your face aligned with the camera for accurate tracking">Keep your face aligned with the camera for accurate tracking.</li>
+    </ul>
+</div>
+<div id="voiceInstructions" class="voice-instructions" 
+     data-read="Voice commands available. You can control the mouse using your voice.">
+  <h3 data-read="Voice Commands Available">🎤 Voice Commands Available:</h3>
+  <ul>
+    <li data-read="Say Start Mouse to start the real hands-free mouse.">
+        <strong>Start Mouse</strong> - Starts the real hands-free mouse
+    </li>
+    <li data-read="Say Stop Mouse to stop the real mouse.">
+        <strong>Stop Mouse</strong> - Stops the real mouse
+    </li>
+    <li data-read="Say Start Demo Mouse to start the demo mouse.">
+        <strong>Start Demo Mouse</strong> - Starts the demo mouse
+    </li>
+    <li data-read="Say Stop Demo Mouse to stop the demo mouse.">
+        <strong>Stop Demo Mouse</strong> - Stops the demo mouse
+    </li>
+  </ul>
+</div>
+
+<div class="container mouse"> 
+    <button id="repeatInstructions" class="btn" style="background:#0984e3;" 
+        data-read="Repeat the voice command instructions again">
+        Repeat Instructions
+    </button>
+
+    <button id="startMouse" class="btn" 
+        data-read="Start the real hands-free mouse. This will activate actual mouse control using eye blinks">
+        Start Real Hands-Free Mouse
+    </button>
+
+    <button id="stopRealMouse" class="btn" style="display:none;background:#d63031;" 
+        data-read="Stop the real hands-free mouse and return to normal mode">
+        Stop Real Mouse
+    </button>
+
+    <button id="startDemoMouse" class="btn" 
+        data-read="Start the demo mouse. This shows cursor movement for testing without real mouse control">
+        Start Demo Mouse
+    </button>
+
+    <button id="stopDemoMouse" class="btn" style="display:none;background:#e17055;" 
+        data-read="Stop the demo mouse and return to ready state">
+        Stop Demo Mouse
+    </button>
+
+    <div id="mouseArea" data-read="Camera feed area showing your face and cursor movement. Keep your face centered for accurate control">
+        <img id="camFeed" style="width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0;">
+        <div id="cursor"></div>
+        <div id="blinkStatus" 
+             data-read="Blink status display. Shows single or double blink detection"
+             style="position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.5); color:#fff; padding:5px 10px; border-radius:5px; font-weight:bold;">
+             Ready
+        </div>
+    </div>
+
+    <div class="status" id="status" data-read="System status display. Indicates whether the system is active or ready">
+        System Ready
+    </div>
+</div>
+
+<div id="startReading" data-read="Click to read the full page aloud">Click Here to Read Aloud</div>
+<div style="margin-top:14px" class="small" data-read="Notes for user Downloading App will give better experience">
+Notes: Downloading App will give better experience
+</div>
+</div>
+<footer>
+<small data-read="© 2025 Smart Eye-Blink Assistive System">© 2025 Smart Eye-Blink Assistive System</small>
+</footer>
+
+<script>
+const startBtn = document.getElementById('startMouse');
+const stopRealBtn = document.getElementById('stopRealMouse');
+const demoBtn = document.getElementById('startDemoMouse');
+const stopDemoBtn = document.getElementById('stopDemoMouse');
+const camFeed = document.getElementById('camFeed');
+const mouseArea = document.getElementById('mouseArea');
+const cursor = document.getElementById('cursor');
+const status = document.getElementById('status');
+
+let mouseActive = false;
+let mouseMode = null; 
+let prevX = 0, prevY = 0;
+
+const socket = io();
+
+// ------------------ Mouse Button Handlers ------------------
+startBtn.addEventListener('click', () => {
+    mouseActive = true;
+    mouseMode = 'real';
+    startBtn.style.display = 'none';
+    stopRealBtn.style.display = 'inline-block';
+    demoBtn.style.display = 'none';
+    stopDemoBtn.style.display = 'none';
+    status.textContent = 'Hands-Free Mouse Activated';
+    socket.emit('start_mouse', { mode: 'real' });
+});
+
+stopRealBtn.addEventListener('click', () => {
+    mouseActive = false;
+    mouseMode = null;
+    startBtn.style.display = 'inline-block';
+    stopRealBtn.style.display = 'none';
+    demoBtn.style.display = 'inline-block';
+    stopDemoBtn.style.display = 'none';
+    status.textContent = 'System Ready';
+    camFeed.src = '';
+    socket.emit('stop_mouse');
+});
+
+demoBtn.addEventListener('click', () => {
+    mouseActive = true;
+    mouseMode = 'demo';
+    demoBtn.style.display = 'none';
+    stopDemoBtn.style.display = 'inline-block';
+    startBtn.style.display = 'none';
+    stopRealBtn.style.display = 'none';
+    status.textContent = 'Demo Mouse Activated';
+    cursor.style.display = 'block';
+    socket.emit('start_mouse', { mode: 'demo' });
+});
+
+stopDemoBtn.addEventListener('click', () => {
+    mouseActive = false;
+    mouseMode = null;
+    demoBtn.style.display = 'inline-block';
+    stopDemoBtn.style.display = 'none';
+    startBtn.style.display = 'inline-block';
+    stopRealBtn.style.display = 'none';
+    status.textContent = 'System Ready';
+    camFeed.src = '';
+    cursor.style.display = 'none';
+    socket.emit('stop_mouse');
+});
+
+// ------------------ Socket Events ------------------
+socket.on('nose', data => {
+    if (!mouseActive) return;
+
+    const rect = mouseArea.getBoundingClientRect();
+    let nx = data.x;
+    let ny = data.y;
+
+    if(mouseMode === 'real'){
+        nx = camFeed.clientWidth - data.x;
+        socket.emit('move_real_mouse', {x: nx, y: ny});
+    } else if(mouseMode === 'demo'){
+        const camWidth = 640;
+        const camHeight = 480;
+
+        nx = nx / camWidth * rect.width;
+        ny = ny / camHeight * rect.height;
+
+        const alpha = 0.3;
+        prevX = prevX * (1 - alpha) + nx * alpha;
+        prevY = prevY * (1 - alpha) + ny * alpha;
+
+        cursor.style.left = prevX + 'px';
+        cursor.style.top = prevY + 'px';
+    }
+});
+
+socket.on('blink', data => {
+    if (!mouseActive) return;
+
+    let text = '';
+    if(data.type === 'single') text = 'Blink Detected!';
+    else if(data.type === 'double') text = 'Double Blink Detected!';
+    else if(data.type === 'left') text = 'Left Eye Click Detected!';
+    else if(data.type === 'right') text = 'Right Eye Click Detected!';
+
+    showBlinkStatus(text);
+});
+
+function showBlinkStatus(message) {
+    const blinkStatus = document.getElementById('blinkStatus');
+    if (!blinkStatus) return;
+
+    // Update text visually
+    blinkStatus.textContent = message;
+
+    // Speak the blink message
+    const synth = window.speechSynthesis;
+    if (synth.speaking) synth.cancel(); // stop old speech before starting new
+    const utter = new SpeechSynthesisUtterance(message);
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.lang = 'en-US';
+    synth.speak(utter);
+
+    // Reset after a short delay
+    setTimeout(() => {
+        blinkStatus.textContent = "Ready";
+    }, 2000);
+}
+
+socket.on('camera_frame', data => {
+    if (!mouseActive) return;
+    camFeed.src = 'data:image/jpeg;base64,' + data.frame;
+});
+
+// ------------------ Voice Feedback ------------------
+function speakText(text) {
+    const synth = window.speechSynthesis;
+    
+    // Stop any ongoing speech
+    if (synth.speaking) synth.cancel();
+
+    // Pause recognition if it's running
+    if (recognition) recognition.abort();
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.lang = 'en-US';
+
+    utter.onend = () => {
+        if (recognition) recognition.start();
+    };
+
+    synth.speak(utter);
+}
+
+// ------------------ Intro Voice Instructions ------------------
+window.addEventListener('load', () => {
+    const introText = `
+Hi there! 
+You can control the mouse using your voice. 
+Say commands like: 
+Start Mouse to start the real hands-free mouse, 
+Stop Mouse to stop the real mouse, 
+Start Demo Mouse to start the demo mouse, 
+Stop Demo Mouse to stop the demo mouse, 
+Speak clearly and the system will respond immediately. 
+Enjoy hands-free control!
+`;
+
+    const synth = window.speechSynthesis;
+    const utter = new SpeechSynthesisUtterance(introText);
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.lang = 'en-US';
+
+    // **Pause recognition while instructions are spoken**
+    recognition.abort();  // stop listening temporarily
+
+    utter.onend = () => {
+        // Resume recognition after speaking
+        recognition.start();
+    };
+
+    synth.speak(utter);
+});
+
+// ------------------ Repeat Instructions ------------------
+document.getElementById('repeatInstructions').addEventListener('click', () => {
+    const repeatText = `
+Hi there! 
+You can control the mouse using your voice. 
+Say commands like: 
+Start Mouse to start the real hands-free mouse, 
+Stop Mouse to stop the real mouse, 
+Start Demo Mouse to start the demo mouse, 
+Stop Demo Mouse to stop the demo mouse. 
+Speak clearly and the system will respond immediately. 
+Enjoy hands-free control!
+`;
+    speakText(repeatText);
+});
+
+
+// ------------------ TTS for hover on data-read elements ------------------
+function speakHoverText(text) {
+    if (!text) return;
+    const synth = window.speechSynthesis;
+    if (synth.speaking) synth.cancel();  // stop any ongoing speech
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.lang = 'en-US';
+    synth.speak(utter);
+}
+
+// Add event listeners to all elements with data-read
+document.querySelectorAll('[data-read]').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+        speakHoverText(el.getAttribute('data-read') || el.textContent);
+    });
+});
+
+// ------------------ Voice Commands ------------------
+const voiceCommands = {
+    startRealMouse: ["start mouse", "start real mouse", "mouse", "activate mouse", "begin mouse"],
+    stopRealMouse: ["stop mouse", "stop real mouse", "deactivate mouse", "end mouse"],
+    startDemoMouse: ["start demo mouse", "demo mouse", "start demo", "begin demo"],
+    stopDemoMouse: ["stop demo mouse", "end demo", "stop demo"]
+};
+
+function handleVoiceCommand(transcript) {
+    transcript = transcript.toLowerCase();
+    let matched = false;
+
+    for (const [action, keywords] of Object.entries(voiceCommands)) {
+        if (keywords.some(word => transcript.includes(word))) {
+            matched = true;
+            executeCommand(action);
+            break;
+        }
+    }
+
+    if (!matched) {
+        showBlinkStatus("Sorry, I didn’t catch that. Please speak again.");
+    }
+}
+
+function executeCommand(action) {
+    switch(action) {
+        case 'startRealMouse': startBtn.click(); showBlinkStatus("Hands-Free Mouse Started!"); break;
+        case 'stopRealMouse': stopRealBtn.click(); showBlinkStatus("Hands-Free Mouse Stopped!"); break;
+        case 'startDemoMouse': demoBtn.click(); showBlinkStatus("Demo Mouse Started!"); break;
+        case 'stopDemoMouse': stopDemoBtn.click(); showBlinkStatus("Demo Mouse Stopped!"); break;
+    }
+}
+
+// ------------------ Speech Recognition ------------------
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRecognition) {
+    alert("Your browser does not support voice recognition. Use Chrome or Edge.");
+}
+
+const recognition = new SpeechRecognition();
+recognition.continuous = true;
+recognition.lang = 'en-US';
+recognition.interimResults = false;
+
+recognition.onresult = (event) => {
+    const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+    handleVoiceCommand(transcript);
+};
+
+recognition.onerror = (event) => { console.error("Voice recognition error:", event.error); };
+recognition.start();
+</script>
+</body>
+</html>

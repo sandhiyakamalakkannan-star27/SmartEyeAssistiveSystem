@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact Us - Smart Eye-Blink Assistive System</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', Arial, sans-serif; /* modern clean font */
+    color: #f1f1f1; /* softer white for readability */
+    background: url("{{ url_for('static', filename='home-bg-new.png') }}") no-repeat center center fixed;
+    background-size: cover;
+}
+
+header {
+    background: rgba(0, 0, 0, 0.6);
+    padding: 20px 0 10px 0; /* reduce bottom padding */
+    text-align: center;
+}
+
+header h1 {
+    color: #ffffff;
+    font-weight: 800;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    margin-bottom: 10px; /* same spacing as login */
+    font-size: 30px;      /* slightly bigger like login */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+header h1 .logo {
+    height: 70px;
+    width: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    padding: 5px;
+}
+
+nav a {
+    color: #ffcc00; /* gold links */
+    margin: 0 12px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+}
+nav a:hover, nav a:focus { 
+    color: #ffffff;
+}
+
+.contact-container {
+    max-width: 600px;
+    margin: 50px auto;
+    background: rgba(0,0,0,0.7);
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.container-heading {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    color: #ffffff;       /* text color */
+    background-color: rgba(255, 107, 53, 0.8);  /* semi-transparent background */
+    padding: 3px 8px;    /* space around the text only */
+    border-radius: 4px;   /* rounded corners for the highlight */
+    display: inline-block; /* ensures background wraps only text */
+    margin-bottom: 15px;
+}
+
+
+input, textarea {
+    width: 95%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 5px;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 16px;
+    color: #333;
+}
+
+.btn {
+    padding: 12px 20px;
+    border-radius: 6px;
+    background: #ff6b35;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    font-size: 17px;
+}
+.btn:hover, .btn:focus {
+    background: #ff884d;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+#startReading {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 20px;
+    background: #00b894;
+    color: #fff;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    font-size: 17px;
+}
+#startReading:hover, #startReading:focus {
+    background: #55efc4;
+    outline: 3px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+.flash-messages {
+  margin: 10px auto;
+  max-width: 600px;
+}
+
+.flash {
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.flash.success {
+  background-color: #2ecc71;
+  color: white;
+}
+
+.flash.error {
+  background-color: #e74c3c;
+  color: white;
+}
+
+footer {
+    background: rgba(0, 0, 0, 0.6);
+    text-align: center;
+    padding: 10px;
+    position: fixed;
+    width: 100%;
+    bottom: 0;
+    color: #dddddd;
+}
+</style>
+</head>
+<body>
+<header>
+<h1 data-read="Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System">
+        <img src="{{ url_for('static', filename='logo final.png') }}" alt="Logo" class="logo">
+        Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System
+    </h1>
+<nav>
+    <a href="{{ url_for('home') }}" data-read="Home">Home</a>
+    
+    {% if not session.get('user_logged_in') %}
+        <a href="{{ url_for('login') }}" data-read="Login">Login</a>
+    {% else %}
+        <a href="{{ url_for('logout') }}" data-read="Logout" style="color:#fd1b1b;">Logout</a>
+    {% endif %}
+
+    <a href="{{ url_for('reader') }}" data-read="Assistive Reader">Assistive Reader</a>
+    <a href="{{ url_for('mouse') }}" data-read="Hands-Free Mouse">Hands-Free Mouse</a>
+    <a href="{{ url_for('database_page') }}" data-read="View Logs">View Logs</a>            
+    <a href="{{ url_for('contact') }}" data-read="Contact Us">Contact Us</a>
+    <a href="{{ url_for('about') }}" data-read="About Us">About Us</a>
+</nav>
+</header>
+
+<div class="contact-container">
+
+<h2 data-read="Contact Us" class="container-heading contact-heading">Contact Us</h2>
+
+<form id="contactForm" method="POST" action="{{ url_for('contact') }}">
+  <input type="text" name="name" id="name" placeholder="Your Name" data-read="Your Name" required>
+  <input type="email" name="email" id="email" placeholder="Your Email" data-read="Your Email" required>
+  <textarea name="message" id="message" rows="5" placeholder="Your Message" data-read="Your Message" required></textarea>
+  <button type="submit" class="btn" data-read="Send Message">Send Message</button>
+</form>
+
+<!-- Button to start reading the whole page -->
+<div id="startReading" data-read="Click to Read Aloud">Click Here to Read Aloud</div>
+</div>
+
+<footer>
+<small data-read="© 2025 Smart Eye-Blink Assistive System">© 2025 Smart Eye-Blink Assistive System</small>
+</footer>
+
+<script>
+// Function to speak text
+function speak(text) {
+    const synth = window.speechSynthesis;
+    if(synth.speaking) synth.cancel(); // Stop any ongoing speech
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1;
+    utter.pitch = 1;
+    synth.speak(utter);
+}
+
+// 0️⃣ Unlock TTS for keyboard focus (silent utterance)
+window.addEventListener('DOMContentLoaded', () => {
+    const synth = window.speechSynthesis;
+    const utter = new SpeechSynthesisUtterance('');
+    synth.speak(utter);
+});
+
+// 1️⃣ Page Read Aloud Button
+function readFullPage() {
+    const elementsToRead = document.querySelectorAll('header h1, nav a, .contact-container h2, .contact-container input, .contact-container textarea, .contact-container .btn, footer small');
+    let fullText = '';
+    elementsToRead.forEach(el => {
+        fullText += (el.getAttribute('data-read') || el.textContent) + '. ';
+    });
+    speak(fullText);
+}
+
+document.getElementById('startReading').addEventListener('click', readFullPage);
+
+// 2️⃣ Element Hover / Focus Read Aloud
+const interactiveElements = document.querySelectorAll('a, button, input, textarea, [data-read], h1, h2, p, small');
+interactiveElements.forEach(el => {
+    const text = el.getAttribute('data-read') || el.textContent;
+    el.addEventListener('mouseenter', () => speak(text));
+    el.addEventListener('focus', () => speak(text));
+});
+
+// Function to speak text
+function speak(text) {
+    const synth = window.speechSynthesis;
+    if(synth.speaking) synth.cancel(); // Stop any ongoing speech
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1;
+    utter.pitch = 1;
+    synth.speak(utter);
+}
+
+// Speak field on focus
+const inputs = document.querySelectorAll('#contactForm input, #contactForm textarea');
+inputs.forEach(field => {
+    field.addEventListener('focus', () => {
+        const textToRead = field.getAttribute('placeholder') || field.getAttribute('data-read') || "";
+        if(textToRead) speak(textToRead);
+    });
+
+    // Optional: Speak as user types
+    field.addEventListener('input', (e) => {
+        speak(e.target.value);  // speaks current typed text
+    });
+});
+
+document.getElementById("contactForm").addEventListener("submit", function(e) {
+    e.preventDefault(); // stop default submission
+
+    const message = "Thanks for contacting us";
+
+    // Speak first
+    speak(message);
+
+    // After a short delay, show alert and submit
+    setTimeout(() => {
+        alert(message);   // show popup
+        this.submit();    // submit form to Flask
+    }, 700); // 0.7s delay to allow TTS to start
+});
+
+</script>
+</body>
+</html>

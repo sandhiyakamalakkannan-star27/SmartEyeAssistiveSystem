@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Eye-Blink Assistive System - Assitive Reader</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.12.313/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+
+<style>
+body {
+ margin: 0;
+ font-family: 'Poppins', Arial, sans-serif;
+ color: #f1f1f1;
+background: url("{{ url_for('static', filename='home-bg-new.png') }}") no-repeat center center fixed;
+background-size: cover;
+}
+header {
+background: rgba(0,0,0,0.6);
+padding: 20px 0 10px 0;
+text-align:center;
+}
+header h1 {
+color: #ffffff;
+font-weight: 800;
+text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+margin-bottom: 10px;
+font-size: 30px;
+display: inline-flex;
+align-items: center;
+gap: 8px;
+}
+header h1 .logo {
+height: 70px;
+width: 70px;
+border-radius: 50%;
+object-fit: cover;
+background: #fff;
+padding: 5px;
+}
+nav a {
+color: #ffcc00;
+margin: 0 12px;
+text-decoration: none;
+font-weight: 600;
+font-size: 20px;
+letter-spacing: 0.5px;
+}
+nav a:hover, nav a:focus {
+color: #ffffff;
+}
+.reader-container {
+max-width:980px;
+margin:30px auto;
+background: rgba(0,0,0,0.7);
+padding:20px;
+border-radius:10px;
+text-align:center;
+}
+.container-heading {
+font-weight:700;
+font-size:24px;
+color:#fff;
+background-color:rgba(255,107,53,0.8);
+padding:3px 8px;
+border-radius:4px;
+display:inline-block;
+margin-bottom:15px;
+}
+.custom-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.custom-dropdown .dropdown-list {
+  display: none;
+  position: absolute;
+  background-color: #222;
+  min-width: 160px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+  z-index: 1;
+  margin-top: 4px;
+  list-style: none;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.custom-dropdown .dropdown-list li {
+  padding: 10px 16px;
+  cursor: pointer;
+  color: #fff;
+}
+
+.custom-dropdown .dropdown-list li:hover {
+  background-color: #ff6b35;
+}
+
+.btn {
+display:inline-block;
+padding:12px 20px;
+margin:6px;
+border-radius:6px;
+background:#ff6b35;
+color:#fff;
+font-weight:bold;
+font-size:17px;
+text-decoration:none;
+cursor:pointer;
+}
+.search-btn {
+margin-left: 10px;
+padding: 5px 10px;
+background-color: #4CAF50; /* Green */
+color: white;
+border: none;
+border-radius: 4px;
+cursor: pointer;
+font-size: 0.9em;
+}
+
+.search-btn:hover {
+background-color: #45a049;
+}
+.btn.alt { background:#1f6feb; }
+.btn:hover, .btn:focus {
+background:#ff884d;
+outline:3px solid #ffcc00;
+outline-offset:2px;
+}
+video {
+width:100%;
+max-height:360px;
+border-radius:8px;
+margin-top:10px;
+background:#000;
+}
+textarea {
+   width:100%;
+min-height:140px;
+margin-top:8px;
+padding:10px;
+border-radius:6px;
+border:none;
+resize:vertical;
+color:#111;
+}
+footer {
+background: rgba(0,0,0,0.6);
+text-align:center;
+padding:10px;
+position:fixed;
+width:100%;
+bottom:0;
+color:#dddddd;
+}
+#status {
+    margin-top: 10px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+    color: #fff;
+    min-height: 40px;
+    transition: background 0.3s, color 0.3s;
+}
+
+/* Status colors */
+.status-info { background: rgba(63, 81, 181, 0.8); }     /* Blue-ish */
+.status-success { background: rgba(0, 200, 150, 0.85); } /* Green */
+.status-warning { background: rgba(255, 193, 7, 0.85); color: #000; }  /* Yellow */
+.status-error { background: rgba(244, 67, 54, 0.85); }    /* Red */
+
+.small {
+font-size:13px;
+color:#9fb8d9;
+}
+.log-table {
+width: 100%;
+border-collapse: collapse;
+margin-top: 10px;
+font-size: 14px;
+color: #fff;
+}
+.log-table th, .log-table td {
+   padding: 8px 12px;
+border: 1px solid rgba(255,255,255,0.2);
+text-align: left;
+}
+.log-table th { background-color: rgba(255,107,53,0.8); font-weight: 600; }
+.log-table tr:nth-child(even) { background-color: rgba(255,255,255,0.05); }
+.log-type-blink_detected { color: #ffcc00; font-weight: bold; }
+.log-type-action { color: #00ffcc; font-weight: bold; }
+.log-type-system { color: #1f6feb; font-weight: bold; }
+.log-type-ocr { color: #ff6b35; font-weight: bold; }
+.log-type-document { color: #adff2f; font-weight: bold; }
+.log-type-barcode { color: #ff69b4; font-weight: bold; }
+.log-type-error { color: #ff4444; font-weight: bold; }
+
+@keyframes floatPulse {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-6px); }
+}
+#assistiveBox:hover {
+    background: rgba(255, 235, 59, 1);
+    transform: translateX(-50%) translateY(-4px);
+}
+
+</style>
+</head>
+
+<body>
+<header>
+<h1 data-read="Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System">
+<img src="{{ url_for('static', filename='logo final.png') }}" alt="Logo" class="logo">
+Smart Eye-Blink Powered Assistive Reader and Hands-Free Support System
+</h1>
+<nav>
+<a href="{{ url_for('home') }}" data-read="Home">Home</a>
+{% if not session.get('user_logged_in') %}
+<a href="{{ url_for('login') }}" data-read="Login">Login</a>
+{% else %}
+<a href="{{ url_for('logout') }}" data-read="Logout" style="color:#fd1b1b;">Logout</a>
+{% endif %}
+<a href="{{ url_for('reader') }}" data-read="Assistive Reader">Assistive Reader</a>
+<a href="{{ url_for('mouse') }}" data-read="Hands-Free Mouse">Hands-Free Mouse</a>
+<a href="{{ url_for('database_page') }}" data-read="View Logs">View Logs</a>
+<a href="{{ url_for('contact') }}" data-read="Contact Us">Contact Us</a>
+<a href="{{ url_for('about') }}" data-read="About Us">About Us</a>
+</nav>
+</header>
+
+<main class="reader-container" role="main">
+<h2 class="container-heading" data-read="Assistive Reader">Assistive Reader — Browser version</h2>
+<div class="small" id="small" data-read="Runs blink detection, barcode scanning & OCR fully in browser">Runs blink detection, barcode scanning & OCR fully in browser.</div>
+
+<video id="cameraVideo" autoplay playsinline></video>
+<canvas id="overlay" style="position:absolute;pointer-events:none;left:0;top:0"></canvas>
+
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; justify-content:center;">
+<button id="startCameraBtn" class="btn" data-read="Open Camera">Open Camera</button>
+<button id="stopCameraBtn" class="btn alt" data-read="Close Camera">Close Camera</button>
+<button id="toggleBlinkBtn" class="btn" data-read="Blink Capture On">Blink Capture: ON</button>
+<button id="captureBtn" class="btn" data-read="Capture and Read Text">Capture & Read</button>
+
+<div class="custom-dropdown" id="langDropdown">
+  <button class="btn" id="langDropdownBtn" data-read="Select Language">
+    Select Language ⌄
+  </button>
+  <ul class="dropdown-list" id="langDropdownList">
+    <li data-value="en-US" data-read="English">English</li>
+    <li data-value="ta-IN" data-read="Tamil">Tamil</li>
+  </ul>
+</div>
+
+<!-- File / Image Upload Input Styled as Button -->
+<label for="uploadFile" class="btn" data-read="Choose File for upload and read">Upload file and Read File</label>
+<input type="file" id="uploadFile" accept="image/*,.pdf" style="display:none;" />
+
+<button id="barcodeScanBtn" class="btn alt" data-read="Start Barcode Scan">Start Barcode Scan</button>
+<br>
+<h3 data-read="Barcode Snapshot">Barcode Snapshot</h3>
+<img id="barcodeSnapshot" style="width:100%; max-height:300px; object-fit:contain; background:#333; border-radius:6px; display:none; margin-top:8px;" alt="Captured barcode image">
+<button id="clearSnapshotBtn" class="btn alt" data-read="Clear Barcode Snapshot">Clear Snapshot</button>
+</div>
+
+<div class="status" id="status" data-read="Status: Idle">Status: Idle</div>
+
+<h3 data-read="Captured Text">Captured Text</h3>
+<textarea id="capturedText" placeholder="Captured OCR text appears here..." data-read="Captured OCR text"></textarea>
+
+<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; justify-content:center;">
+  <button id="speakBtn" class="btn" data-read="Read Aloud Captured Text">Read Aloud</button>
+  <button id="stopSpeakBtn" class="btn alt" data-read="Stop Reading Captured Text">Stop Reading</button>
+  <button id="clearTextBtn" class="btn" data-read="Clear Captured Text">Clear Text</button>
+  <button id="saveDocBtn" class="btn alt" data-read="Save Document to Logs">Save to Logs</button>
+  <button id="exportTxtBtn" class="btn" data-read="Export Captured Text as .txt">Export .txt</button>
+</div>
+
+<h3 data-read="Logs and Export">Logs & Export</h3>
+<div class="log-list" id="logsList" aria-live="polite"></div>
+
+<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; justify-content:center;">
+<button id="exportLogsBtn" class="btn" data-read="Export Logs as JSON">Export Logs (.json)</button>
+<button id="clearLogsBtn" class="btn alt" data-read="Clear Logs">Clear Logs</button>
+<button id="toggleSpeakLogs" class="btn alt">Speak Logs: OFF</button>
+</div>
+
+<div id="assistiveBox" 
+     data-read="Double blink triggers capture" 
+     tabindex="0"
+     style="
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(255, 235, 59, 0.95);
+        color: #222;
+        padding: 14px 24px;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: bold;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        text-align: center;
+        z-index: 10000;
+        cursor: default;
+        animation: floatPulse 2s infinite;
+     ">
+    Double blink triggers capture
+</div>
+
+<div style="margin-top:14px" class="small" data-read="Notes for user Downloading App will give better experience">
+Notes: Downloading App will give better experience
+</div>
+</main>
+
+<footer>
+<small data-read="© 2025 Smart Eye-Blink Assistive System">© 2025 Smart Eye-Blink Assistive System</small>
+</footer>
+<script>
+/* ============================
+    Assistive Reader TTS + OCR + Blink + Barcode
+============================ */
+
+const video = document.getElementById('cameraVideo');
+const overlay = document.getElementById('overlay');
+const statusEl = document.getElementById('status');
+const startCameraBtn = document.getElementById('startCameraBtn');
+const stopCameraBtn = document.getElementById('stopCameraBtn');
+const captureBtn = document.getElementById('captureBtn');
+const speakBtn = document.getElementById('speakBtn');
+const saveDocBtn = document.getElementById('saveDocBtn');
+const exportTxtBtn = document.getElementById('exportTxtBtn');
+const logsList = document.getElementById('logsList');
+const exportLogsBtn = document.getElementById('exportLogsBtn');
+const clearLogsBtn = document.getElementById('clearLogsBtn');
+const capturedTextEl = document.getElementById('capturedText');
+const langSelect = document.getElementById('langSelect');
+const toggleBlinkBtn = document.getElementById('toggleBlinkBtn');
+const barcodeScanBtn = document.getElementById('barcodeScanBtn');
+const barcodeSnapshotEl = document.getElementById('barcodeSnapshot');
+
+
+let cameraStream=null, cameraObj=null, faceMesh=null, drawingCtx=null;
+let blinkEnabled=true;
+let leftCounter=0, blinkTimestamps=[], lastCaptureTime=0;
+window.currentUser = "{{ session.get('username','guest') }}";
+
+const productNotFoundMessage = (barcode) => `
+Barcode Value: ${barcode} cant able read barcode values 
+
+Product Details: ⚠️ Product Not Found.
+
+Try again
+`;
+
+document.getElementById('uploadFile').addEventListener('change', async function (e) { 
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // 1️⃣ Speak the selected file name clearly first
+    const spokenName = 'Selected file ' + file.name;
+    speakText(spokenName);
+
+    // 2️⃣ Add a small delay (based on name length)
+    const delayTime = Math.min(3000, 1000 + file.name.length * 50); // up to ~3 sec max
+
+    // 3️⃣ Wait before starting file reading
+    setTimeout(() => {
+
+        const reader = new FileReader();
+
+        // ===== Images =====
+        if (file.type.startsWith('image/')) {
+            reader.onload = function (event) {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = function () {
+                    Tesseract.recognize(img, 'eng')
+                        .then(({ data: { text } }) => {
+                            capturedTextEl.value = text;
+                            speakText(text);
+                            setStatus('Image OCR complete', 'success');
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            speakText('Failed to read image.');
+                            setStatus('Image OCR failed', 'error');
+                        });
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ===== PDFs =====
+        else if (file.type === 'application/pdf') {
+            reader.onload = async function (event) {
+                const typedarray = new Uint8Array(event.target.result);
+                try {
+                    const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
+                    let fullText = '';
+
+                    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const textContent = await page.getTextContent();
+                        const pageText = textContent.items.map(i => i.str).join(' ').trim();
+
+                        if (pageText.length > 5) {
+                            fullText += pageText + '\n\n';
+                        } else {
+                            const viewport = page.getViewport({ scale: 2.0 });
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            canvas.width = viewport.width;
+                            canvas.height = viewport.height;
+                            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                            const { data: { text } } = await Tesseract.recognize(canvas, 'eng');
+                            fullText += text + '\n\n';
+                        }
+                    }
+
+                    capturedTextEl.value = fullText.trim();
+                    speakText('PDF read complete');
+                    setStatus('PDF read complete', 'success');
+                } catch (err) {
+                    console.error('PDF reading error:', err); 
+                    speakText('Failed to read PDF.');
+                    setStatus('PDF read failed', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===== Plain Text =====
+        else if (file.type === 'text/plain') {
+            reader.onload = function (event) {
+                const text = event.target.result;
+                capturedTextEl.value = text;
+                speakText(text);
+                setStatus('Text file loaded', 'success');
+            };
+            reader.readAsText(file);
+        }
+
+        else {
+            speakText('Unsupported file type.');
+            setStatus('Unsupported file type', 'error');
+        }
+
+    }, delayTime); // ⏱ wait before starting OCR
+});
+
+/*  TTS Helper (UNCHANGED)*/
+async function speakTamilOnline(text) {
+    
+    try {
+        const resp = await fetch('/tts?lang=ta-IN&text=' + encodeURIComponent(text));
+        if (!resp.ok) throw new Error("TTS fetch failed");
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.play();
+    } catch (err) {
+        console.error("Tamil online TTS error:", err);
+        // fall back to speechSynthesis if needed
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ta-IN";
+        speechSynthesis.speak(utter);
+    }
+}
+
+async function speakText(text, langOverride) {
+    if (!text || !text.trim()) return;
+
+    // Cancel any ongoing speech
+    if (speechSynthesis.speaking) speechSynthesis.cancel();
+
+    const isTamil = /[\u0B80-\u0BFF]/.test(text);
+    const lang = langOverride || (isTamil ? "ta-IN" : "en-US");
+
+    // Hybrid:
+    if (isTamil && lang.startsWith("ta")) {
+        // use online TTS for Tamil
+        await speakTamilOnline(text);
+        return;
+    }
+
+    // otherwise normal speechSynthesis
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+
+    const voices = speechSynthesis.getVoices();
+    if (voices.length) {
+        const v = voices.find(v => v.lang.startsWith(lang.slice(0,2)));
+        if (v) utter.voice = v;
+    }
+    speechSynthesis.speak(utter);
+}
+
+// Speak when hovered or focused
+const assistiveBox = document.getElementById('assistiveBox');
+assistiveBox.addEventListener('mouseenter', () => speak(assistiveBox.getAttribute('data-read')));
+assistiveBox.addEventListener('focus', () => speak(assistiveBox.getAttribute('data-read')));
+
+function speakDataRead(elOrText){
+  speechSynthesis.cancel();
+  const text = typeof elOrText === 'string'
+    ? elOrText
+    : (elOrText.getAttribute('data-read') || elOrText.textContent || '');
+  if (text.trim() !== '') {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US'; // default or your selected language
+    speechSynthesis.speak(utter);
+  }
+}
+
+// global: read on hover/focus all elements that have data-read
+document.querySelectorAll('a, button, input, textarea, [data-read], h1, h2, h3, small')
+  .forEach(el => {
+    el.addEventListener('mouseenter', () => speakDataRead(el));
+    el.addEventListener('focus', () => speakDataRead(el));
+  });
+
+  const dropdownBtn = document.getElementById('langDropdownBtn');
+const dropdownList = document.getElementById('langDropdownList');
+let currentLang = 'en-US';
+
+dropdownBtn.addEventListener('click', () => {
+  dropdownList.style.display = dropdownList.style.display === 'block' ? 'none' : 'block';
+  speakDataRead(dropdownBtn); // speaks “Select language”
+});
+
+// speak each option on hover
+dropdownList.querySelectorAll('li').forEach(li => {
+  li.addEventListener('mouseenter', () => speakDataRead(li));
+  li.addEventListener('click', () => {
+    currentLang = li.getAttribute('data-value');
+    dropdownBtn.textContent = li.textContent + ' ⌄';
+    dropdownList.style.display = 'none';
+    speakDataRead(li.getAttribute('data-read') + ' selected');
+  });
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.custom-dropdown')) dropdownList.style.display = 'none';
+});
+
+// --- Clear Barcode Snapshot Button ---
+const clearSnapshotBtn = document.getElementById('clearSnapshotBtn');
+
+clearSnapshotBtn.addEventListener('click', () => {
+    barcodeSnapshot.src = '';
+    barcodeSnapshot.style.display = 'none';
+    setStatus('Barcode snapshot cleared', 'info');
+});
+// --- Update status function with color ---
+function setStatus(message, type = 'info') {
+    const statusDiv = document.getElementById('status');
+    statusDiv.textContent = message;
+
+    statusDiv.classList.remove('status-info', 'status-success', 'status-warning', 'status-error');
+    if (type === 'error') statusDiv.classList.add('status-error');
+    else if (type === 'success') statusDiv.classList.add('status-success');
+    else if (type === 'warning') statusDiv.classList.add('status-warning');
+    else statusDiv.classList.add('status-info');
+
+    // 🔊 Speak everything except repetitive debug/camera frames
+    if (!/camera|debug|frame/i.test(message)) {
+        speakText(message);
+    }
+}
+
+const stopSpeakBtn = document.getElementById('stopSpeakBtn');
+
+stopSpeakBtn.addEventListener('click', () => {
+  if (speechSynthesis.speaking) {
+    speechSynthesis.cancel();
+    speakText('Reading stopped');
+  }
+});
+const clearTextBtn = document.getElementById('clearTextBtn');
+
+clearTextBtn.addEventListener('click', () => {
+    // Stop speech if any
+    if (speechSynthesis.speaking) speechSynthesis.cancel();
+    capturedTextEl.value = '';
+    pushLog('action', 'Captured text cleared');
+    setStatus('Captured text cleared', 'success');
+    speakText('Captured text cleared');
+});
+
+const toggleSpeakLogsBtn = document.getElementById("toggleSpeakLogs");
+let speakLogs = false; // default OFF
+
+toggleSpeakLogsBtn.addEventListener("click", () => {
+    speakLogs = !speakLogs; // toggle state
+    // Update button text dynamically
+    toggleSpeakLogsBtn.textContent = speakLogs ? "Speak Logs: ON" : "Speak Logs: OFF";
+    speakText(speakLogs ? "Speak logs enabled" : "Speak logs disabled");
+    pushLog('system', speakLogs ? 'Speak logs enabled' : 'Speak logs disabled');
+});
+
+toggleSpeakLogsBtn.textContent = speakLogs ? "Speak Logs: ON" : "Speak Logs: OFF";
+
+const observer = new MutationObserver(muts => {
+    if (!speakLogs) return;
+    muts.forEach(m =>
+        m.addedNodes.forEach(node => {
+            if (node.nodeType === 1) speakDataRead(node);
+        })
+    );
+});
+observer.observe(logsList, { childList: true, subtree: true });
+
+/* =========================
+    Logging (UNCHANGED, except log list rendering)
+======================== */
+// Use a per-user localStorage key so logs are isolated per user in the same browser
+const LOG_KEY = 'assistLogs_' + (window.currentUser || 'guest');
+
+function pushLog(type, content) {
+    if (type === "blink_detected") return;
+    if (type === "error" && content && content.startsWith("ocr_error:")) {
+        content = "OCR failed — try again";
+    }
+    if (type === "system") {
+        if (content === "camera_started") content = "Camera started";
+        if (content === "camera_stopped") content = "Camera stopped";
+        if (content === "logs_cleared") content = "All logs cleared";
+    }
+    if (type === "action") {
+        if (content === "double_blink_capture") content = "Captured (double blink)";
+        if (content === "manual_capture") content = "Captured (manual)";
+    }
+    if (type === "export") {
+        if (content === "exported_text") content = "Text exported (.txt)";
+        if (content === "logs_exported") content = "Logs exported (.json)";
+    }
+    if (type === "info" && content && content.includes('<button')) {
+        content = content.split('<button')[0].trim();
+    }
+
+    // read existing logs for this user
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+    logs.unshift({ id: Date.now(), type, content });
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+    renderLogs();
+
+    if (speakLogs) speakText(content);
+
+    // Also send to backend as before
+    fetch('/api/readerEvents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            event_type: type,
+            reader_id: window.currentUser || 'guest'
+        })
+    }).catch(err => console.error('log save error', err));
+}
+
+function renderLogs() {
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    if (!logs.length) {
+        logsList.innerHTML = '<div class="small">No logs yet</div>';
+        return;
+    }
+
+    let html = `<table class="log-table"><thead><tr><th>Time</th><th>Type</th><th>Content</th></tr></thead><tbody>`;
+
+    logs.forEach(log => {
+        const typeClass = 'log-type-' + (log.type || 'info').replace(/ /g, '_');
+        let contentToDisplay = escapeHtml(log.content);
+        html += `<tr>
+                    <td>${new Date(log.id).toLocaleString()}</td>
+                    <td class="${typeClass}">${escapeHtml(log.type)}</td>
+                    <td>${contentToDisplay}</td>
+                </tr>`;
+    });
+
+    html += '</tbody></table>';
+    logsList.innerHTML = html;
+}
+renderLogs();
+
+function onLogoutClearLogs() {
+    logsList.innerHTML = '<div class="small">No logs yet</div>';
+}
+
+stopCameraBtn.addEventListener('click', async () => {
+    try {
+        if (cameraObj) {
+            cameraObj.stop();
+            cameraObj = null;
+        }
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(t => t.stop());
+            cameraStream = null;
+        }
+        video.srcObject = null;
+        stopCameraBtn.disabled = true;
+        startCameraBtn.disabled = false;
+        setStatus('Camera stopped');
+        pushLog('system', 'camera_stopped');
+        // Hide barcode snapshot if visible
+        if (barcodeSnapshotEl) {
+            barcodeSnapshotEl.style.display = 'none';
+            barcodeSnapshotEl.src = '';
+        }
+    } catch (e) {
+        console.error('Error stopping camera:', e);
+        pushLog('error', 'camera_stop_error:' + e);
+    }
+});
+
+// NOTE: Keep the escapeHtml function as it is! It's still needed for security on other log types.
+function escapeHtml(s){ return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+/* =========================
+    FaceMesh & Blink Detection (UNCHANGED)
+======================== */
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function computeEAR(pts){ const [p1,p2,p3,p4,p5,p6]=pts; const A=dist(p2,p6),B=dist(p3,p5),C=dist(p1,p4); return C===0?0:(A+B)/(2*C); }
+
+async function initFaceMesh(){
+    faceMesh=new FaceMesh({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`});
+    faceMesh.setOptions({maxNumFaces:1, refineLandmarks:true, minDetectionConfidence:0.6, minTrackingConfidence:0.6});
+    faceMesh.onResults(onFaceResults);
+}
+
+async function onFaceResults(results){
+    if(!drawingCtx){ overlay.width=video.videoWidth; overlay.height=video.videoHeight; drawingCtx=overlay.getContext('2d'); }
+    drawingCtx.clearRect(0,0,overlay.width,overlay.height);
+
+    if(!results.multiFaceLandmarks || results.multiFaceLandmarks.length===0){
+        statusEl.textContent='Status: No face detected';
+        speakText('No face detected'); // <-- added
+        return;
+    }
+
+    const landmarks=results.multiFaceLandmarks[0];
+    const LEFT_EYE_IDX=[33,160,158,133,153,144];
+    const RIGHT_EYE_IDX=[263,387,385,362,380,373];
+    const leftEyePts=LEFT_EYE_IDX.map(i=>landmarks[i]);
+    const rightEyePts=RIGHT_EYE_IDX.map(i=>landmarks[i]);
+    const ear=(computeEAR(leftEyePts)+computeEAR(rightEyePts))/2;
+
+    if(blinkEnabled && ear<0.21){ 
+        leftCounter+=1; 
+    } else {
+        if(leftCounter>=3){
+            const now=performance.now()/1000; 
+            blinkTimestamps.push(now);
+            if(blinkTimestamps.length>5) blinkTimestamps.splice(0, blinkTimestamps.length-5);
+
+            pushLog('blink_detected',`EAR ${ear.toFixed(3)}`);
+            statusEl.textContent=`Status: Blink detected (EAR ${ear.toFixed(3)})`;
+            speakText('Blink detected'); // <-- added
+
+            // Double blink detection
+            if (blinkTimestamps.length >= 2 && (blinkTimestamps.slice(-2)[1] - blinkTimestamps.slice(-2)[0] <= 1.0)) {
+                const nowSec = Date.now();
+                if (nowSec - lastCaptureTime > 1200) {
+                    lastCaptureTime = nowSec;
+                    pushLog('action', 'double_blink_capture');
+
+                    if (barcodeActive) {
+                        statusEl.textContent = 'Status: Scanning barcode...';
+                        speakText('Scanning barcode'); // <-- added
+                        tryBarcodeFromCanvas(true);
+                    } else {
+                        speakText('Double blink detected. Capturing text.');
+                        setTimeout(() => { captureFrameAndOCR(); }, 0);
+                    }
+                }
+            }
+        }
+        leftCounter=0;
+    }
+
+    if(barcodeActive){ 
+        tryBarcodeFromCanvas(); 
+    }
+}
+
+/* =========================
+    OCR (UNCHANGED)
+======================== */
+async function captureFrameAndOCR() {
+    statusEl.textContent = 'Status: Capturing frame...';
+    
+    // --- CORE LOGIC TO CAPTURE IMAGE AND RUN TESSERACT ---
+    const w = video.videoWidth, h = video.videoHeight;
+    if (!w || !h) {
+        statusEl.textContent = 'Status: Camera not running or video dimensions zero.';
+        pushLog('error', 'camera_not_ready');
+        speakText('Camera not ready. Please turn the camera on first.');
+        return;
+    }
+    
+    // 1. Create a temporary canvas for the snapshot
+    const snap = document.createElement('canvas');
+    snap.width = w; snap.height = h;
+    const ctx = snap.getContext('2d');
+    ctx.drawImage(video, 0, 0, w, h);
+    const langCode = currentLang === 'ta-IN' ? 'tam' : 'eng';
+    // Log the language and capture
+    pushLog('capture', `frame captured for OCR using language: ${langCode}`);
+    
+    try {
+        // 3. Call Tesseract.js to recognize the image data
+        const result = await Tesseract.recognize(
+            snap.toDataURL('image/png'),
+            langCode,
+            { 
+                // Enable logger to see Tesseract progress in the console
+                // logger: m => console.log(m) 
+            }
+        );
+        const { data: { text } } = result;
+    
+        let cleanText = (text || '').trim();
+
+        cleanText = cleanText.replace(/[^A-Za-z0-9\u0B80-\u0BFF\s.,!?;:'"-]/g, ' '); 
+        cleanText = cleanText.replace(/\s+/g, ' ').trim();
+
+        cleanText = cleanText.replace(/\b[A-Za-z]{1,2}\b/g, '');   
+        capturedTextEl.value = cleanText;
+        pushLog('ocr', cleanText || '(no text)');
+
+        if (cleanText) {
+            // Auto-select Tamil voice if Tamil script detected
+            speakText(cleanText, /[\u0B80-\u0BFF]/.test(cleanText) ? 'ta-IN' : 'en-US');
+            statusEl.textContent = 'Status: OCR complete';
+        } else {
+            speakText('No clear text detected.');
+            statusEl.textContent = 'Status: OCR complete — no text';
+        }
+    } catch (e) {
+        pushLog('error', 'ocr_error:' + e);
+        statusEl.textContent = 'Status: OCR failed';
+        speakText('OCR failed. Check the image quality and try again.');
+    }
+}
+
+/* =========================
+    Barcode OCR Fallback (UNCHANGED)
+========================= */
+async function ocrBarcodeNumber(imageUrl) {
+    statusEl.textContent = 'Status: Barcode OCR Fallback activated...';
+    pushLog('system', 'Attempting OCR on barcode image.');
+    try {
+        // Use 'eng' and a whitelist for only numbers (0-9) and the dash (-) sometimes in barcodes
+        const result = await Tesseract.recognize(
+            imageUrl,
+            'eng',
+            { 
+                tessedit_char_whitelist: '0123456789-',
+                // logger: m => console.log(m)
+            }
+        );
+        let numericText = (result.data.text || '').trim();
+        
+        // Clean the text: remove spaces and hyphens if they don't form a long number
+        numericText = numericText.replace(/[^0-9]/g, ''); 
+        
+        // Barcodes are usually 8, 12, 13, or 14 digits long. Check for at least 8.
+        if (numericText.length >= 8) {
+            pushLog('ocr', `Barcode number found by OCR: ${numericText}`);
+            return numericText;
+        } else {
+            pushLog('ocr', 'OCR found numbers, but too short for a barcode.');
+            return null;
+        }
+
+    } catch (e) {
+        console.error('Barcode OCR error:', e);
+        pushLog('error', 'barcode_ocr_failed');
+        return null;
+    }
+}
+
+
+/*  Barcode Lookup API Logic (MODIFIED for no search button) */
+async function lookupBarcodeDetails(barcodeValue, isOCR=false) {
+    const statusEl = document.getElementById('status');
+    const lookupUrl = `https://api.upcitemdb.com/prod/trial/lookup?upc=${barcodeValue}`;
+    
+    // 1. Update Captured Text with the raw barcode value and searching status
+    capturedTextEl.value = `Barcode Value: ${barcodeValue}\n\nSearching for product details...`;
+    
+    // 2. Update status
+    statusEl.textContent = `Status: Looking up details for ${barcodeValue}...`;
+    
+    try {
+        const response = await fetch(lookupUrl);
+        const data = await response.json();
+        
+        if (data.code === 'OK') {
+            if (data.total > 0 && data.items && data.items.length > 0) {
+                // Scenario A: Product FOUND in the database
+                const item = data.items[0];
+                const productName = item.title;
+                const description = item.description || 'No description available.';
+                
+                const fullText = `
+Barcode Value: ${barcodeValue}
+
+Product Details:
+Title: ${productName}
+Description: ${description}
+`.trim(); // Use the cleaner, separated format
+
+                capturedTextEl.value = fullText;
+
+                speakText(`Found product: ${productName}`);
+                statusEl.textContent = `Status: Product Found - ${productName}`;
+                pushLog('barcode', `Found: ${productName}`);
+                return true; // Stop scanning until next action
+            } else {
+            
+capturedTextEl.value = productNotFoundMessage(barcodeValue || '(Could Not Read)');
+                
+                speakText(`Barcode ${isOCR ? 'number' : 'extracted'}, but no product details found in database.`);
+                statusEl.textContent = `Status: Barcode ${barcodeValue} found no match.`;
+                pushLog('info', `Product Not Found for: ${barcodeValue}`);
+                return false; // Continue scanning
+            }
+        }
+    } catch (error) {
+        console.error('API Lookup Error:', error);
+        
+        // *** KEY CHANGE: Display the not found message directly in the textarea on API failure ***
+        capturedTextEl.value = productNotFoundMessage(barcodeValue);
+        
+        speakText('Cannot connect to the product database to find details.');
+        statusEl.textContent = 'Status: cant find product details.Please Try Again';
+        pushLog('error', 'barcode_lookup_api_error');
+    
+    }
+}
+
+let barcodeActive = false;
+let barcodeLast = null;
+
+// Start/Stop Barcode Scan button (UNCHANGED)
+barcodeScanBtn.addEventListener('click', async () => {
+    barcodeActive = !barcodeActive;
+    barcodeScanBtn.textContent = barcodeActive ? 'Stop Barcode Scan' : 'Start Barcode Scan';
+    barcodeScanBtn.setAttribute('data-read', barcodeActive ? 'Stop Barcode Scan' : 'Start Barcode Scan');
+    speakText(barcodeActive ? 'Barcode scan started' : 'Barcode scan stopped');
+    pushLog('system', `barcode_${barcodeActive ? 'on' : 'off'}`);
+
+    if (barcodeActive && !cameraStream) {
+        try {
+            startCameraBtn.disabled = true;
+            statusEl.textContent = 'Status: Starting camera for barcode scan...';
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 1280, height: 720, facingMode: 'environment' },
+                audio: false
+            });
+            video.srcObject = cameraStream;
+            await new Promise(r => video.onloadedmetadata = r);
+
+            overlay.width = video.videoWidth;
+            overlay.height = video.videoHeight;
+
+            if (!faceMesh) await initFaceMesh();
+
+            cameraObj = new Camera(video, {
+                onFrame: async () => { await faceMesh.send({ image: video }); },
+                width: video.videoWidth,
+                height: video.videoHeight
+            });
+            cameraObj.start();
+
+            stopCameraBtn.disabled = false;
+            statusEl.textContent = 'Status: Camera running — barcode scan active';
+            pushLog('system', 'camera_started');
+
+        } catch (e) {
+            console.error(e);
+            statusEl.textContent = 'Status: Camera failed: ' + e;
+            startCameraBtn.disabled = false;
+            barcodeActive = false;
+            barcodeScanBtn.textContent = 'Start Barcode Scan';
+            return;
+        }
+    }
+
+    // Start continuous barcode loop if active
+    if (barcodeActive && !barcodeLoopRunning) {
+        barcodeLoopRunning = true;
+        scanBarcodeLoop();
+    }
+});
+async function scanBarcodeLoop() {
+    while (barcodeActive && cameraStream) {
+        tryBarcodeFromCanvas();
+        await new Promise(r => setTimeout(r, 500));
+    }
+    barcodeLoopRunning = false;
+    if (!barcodeActive) statusEl.textContent = 'Status: Barcode scan stopped';
+}
+
+function tryBarcodeFromCanvas(isOneTimeScan = false) {
+    try {
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        if (!w || !h) return;
+
+        const snap = document.createElement('canvas');
+        const snapWidth = 960;   // increased resolution for better barcode detection
+        const snapHeight = Math.floor((snapWidth / w) * h);
+        snap.width = snapWidth;
+        snap.height = snapHeight;
+
+        const ctx = snap.getContext('2d');
+        ctx.drawImage(video, 0, 0, snapWidth, snapHeight);
+        const imageUrl = snap.toDataURL('image/jpeg', 0.8);
+
+        const imageData = ctx.getImageData(0, 0, snapWidth, snapHeight);
+        const code = jsQR(imageData.data, snapWidth, snapHeight, { inversionAttempts: 'attemptBoth', locate: true });
+
+        // --- Core Barcode Logic ---
+        if (code && code.data !== barcodeLast) {
+            barcodeLast = code.data;
+            
+            // Display the snapshot and log the detection
+            barcodeSnapshotEl.src = imageUrl;
+            barcodeSnapshotEl.style.display = 'block';
+            statusEl.textContent = `Status: Barcode detected — ${code.data}`;
+            speakText('Barcode detected. Looking up product details...');
+            
+            // Queue the lookup after a 1 second delay
+            setTimeout(() => {
+                lookupBarcodeDetails(code.data); 
+            }, 1000);
+            
+            return; // Found a code via jsQR, so stop here
+            
+        } else if (isOneTimeScan && !code) {
+            // No barcode found by jsQR, but user triggered a single scan (double-blink)
+            speakText('Barcode not detected. Trying OCR fallback.');
+            statusEl.textContent = 'Status: Barcode not clear, trying OCR.';
+            
+            // --- OCR Fallback Execution ---
+            ocrBarcodeNumber(imageUrl).then(ocrValue => {
+                if (ocrValue) {
+                    barcodeLast = ocrValue; // Use OCR value for the 'last' check
+                    // Display the snapshot (already done above, but ensure visibility)
+                    barcodeSnapshotEl.src = imageUrl;
+                    barcodeSnapshotEl.style.display = 'block';
+                    
+                    statusEl.textContent = `Status: Barcode found by OCR: ${ocrValue}`;
+                    // Use isOCR=true to provide better context in the spoken message
+                    lookupBarcodeDetails(ocrValue, true);
+                } else {
+                    speakText('Barcode not detected by either scanner or OCR. Adjust distance or angle.');
+                    statusEl.textContent = 'Status: Barcode not clear';
+                }
+            });
+        }
+    } catch (e) {
+        console.error('Barcode error:', e);
+        pushLog('error', 'barcode_error:' + e);
+    }
+}
+// --- End tryBarcodeFromCanvas REPLACEMENT ---
+
+function preprocessBarcodeImage(sourceCanvas, cropRect) {
+    const sourceCtx = sourceCanvas.getContext('2d');
+    
+    // 1. Determine the area to process (default to whole canvas)
+    const x = cropRect ? cropRect[0] : 0;
+    const y = cropRect ? cropRect[1] : 0;
+    const width = cropRect ? cropRect[2] : sourceCanvas.width;
+    const height = cropRect ? cropRect[3] : sourceCanvas.height;
+
+    // 2. Get the specific image data
+    let imageData = sourceCtx.getImageData(x, y, width, height);
+    let data = imageData.data;
+    
+    // Create a temporary canvas just for preprocessing
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = width;
+    tempCanvas.height = height;
+    const tempCtx = tempCanvas.getContext('2d');
+
+    // 3. Apply Grayscale and Binarization (Thresholding)
+    const THRESHOLD = 150; 
+    for (let i = 0; i < data.length; i += 4) {
+        // Grayscale
+        let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        const isDark = avg < THRESHOLD;
+        const color = isDark ? 0 : 255; 
+        data[i] = data[i + 1] = data[i + 2] = color;
+    }
+
+    tempCtx.putImageData(imageData, 0, 0);
+    return tempCanvas.toDataURL('image/png');
+}
+
+function displayOcrBarcodeFailure() {
+    const capturedTextEl = document.getElementById('capturedText');
+  
+    capturedTextEl.value = productNotFoundMessage('(Could Not Read)');
+
+    speakText("Barcode value could not be clearly read. Please try again with a clearer image.");
+    logAction('barcode_error', 'OCR failed to extract sufficient numeric barcode value.');
+}
+
+async function performBarcodeOCR(canvas) {
+    setStatus('Attempting OCR fallback on barcode digits...');
+    logAction('barcode_ocr', 'Starting Tesseract OCR on captured frame.');
+    
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+    
+    const cropArea = [
+        canvasWidth * 0.05,       // Start X (5% in)
+        canvasHeight * 0.70,      // Start Y (70% down - adjust this if needed)
+        canvasWidth * 0.90,       // Width (90% of canvas)
+        canvasHeight * 0.25       // Height (25% of canvas)
+    ];
+
+    try {
+        const imageForOCR = preprocessBarcodeImage(canvas, cropArea);
+        
+        const result = await Tesseract.recognize(
+            imageForOCR, 
+            'eng', 
+            { 
+                tessedit_char_whitelist: '0123456789', // Only look for numbers
+                psm: '6' // Assume a single block of text
+            }
+        );
+
+        let barcodeValue = result.data.text;
+       
+        barcodeValue = barcodeValue.replace(/\D/g, ''); // Remove all non-digits
+        barcodeValue = barcodeValue.trim();
+        if (barcodeValue.length >= 8) {
+            setStatus('OCR Success: Extracted Barcode Digits.');
+            
+            lookupBarcodeDetails(barcodeValue); 
+        } else {
+            
+            setStatus('OCR Failure: Could not read a valid number.');
+            displayOcrBarcodeFailure();
+        }
+
+    } catch (error) {
+        setStatus('OCR Error. Check console for details.');
+        console.error("Tesseract OCR Barcode Error:", error);
+        displayOcrBarcodeFailure();
+        logAction('error', `Tesseract OCR processing failed: ${error.message}`);
+    }
+}
+/* UI Buttons */
+captureBtn.addEventListener('click', async()=>{ pushLog('action','manual_capture'); await captureFrameAndOCR(); });
+speakBtn.addEventListener('click', () => {
+    let t = capturedTextEl.value.trim();
+    if (!t) {
+        speakText('No text to read.');
+        return;
+    }
+    let cleanText = t.replace(/\s+/g, ' ').trim();
+    const isTamil = /[\u0B80-\u0BFF]/.test(cleanText);
+    speakText(cleanText, isTamil ? 'ta-IN' : 'en-US');
+});
+// ---------------------- Save Document Button ----------------------
+saveDocBtn.addEventListener('click', () => {
+    const t = capturedTextEl.value.trim();
+    if (!t) {
+        speakText('No text to save');
+        setStatus('No text to save', 'warning');
+        return;
+    }
+
+    // Ask for confirmation before saving
+    if (saveDocBtn.dataset.confirm === 'true') {
+        pushLog('document', t);
+        speakText('Document saved');
+        setStatus('Document saved', 'success');
+        saveDocBtn.dataset.confirm = 'false';
+    } else {
+        speakText('Do you want to save the document? Click Save again to confirm.');
+        setStatus('Click Save Document again to confirm', 'warning');
+        saveDocBtn.dataset.confirm = 'true';
+        setTimeout(() => { saveDocBtn.dataset.confirm = 'false'; }, 5000);
+    }
+});
+
+// ---------------------- Export Text Button ----------------------
+exportTxtBtn.addEventListener('click', () => {
+    const t = capturedTextEl.value.trim();
+    if (!t) {
+        speakText('No text to export');
+        setStatus('No text to export', 'warning');
+        return;
+    }
+
+    if (exportTxtBtn.dataset.confirm === 'true') {
+        const blob = new Blob([t], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ocr_text.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+
+        pushLog('export', 'exported_text');
+        speakText('Text exported successfully');
+        setStatus('Text exported (.txt)', 'success');
+        exportTxtBtn.dataset.confirm = 'false';
+    } else {
+        speakText('Do you want to export the text? Click Export again to confirm.');
+        setStatus('Click Export Text again to confirm', 'warning');
+        exportTxtBtn.dataset.confirm = 'true';
+        setTimeout(() => { exportTxtBtn.dataset.confirm = 'false'; }, 5000);
+    }
+});
+
+startCameraBtn.addEventListener('click', async()=>{ startCameraBtn.disabled=true; statusEl.textContent='Status: Starting camera...'; try{ cameraStream = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:'environment'},audio:false}); video.srcObject=cameraStream; await new Promise(r=>video.onloadedmetadata=r); overlay.width=video.videoWidth; overlay.height=video.videoHeight; if(!faceMesh) await initFaceMesh(); cameraObj = new Camera(video,{onFrame:async()=>{ await faceMesh.send({image:video}); }, width:video.videoWidth, height:video.videoHeight }); cameraObj.start(); stopCameraBtn.disabled=false; statusEl.textContent='Status: Camera running'; pushLog('system','camera_started'); } catch(e){ console.error(e); statusEl.textContent='Status: Camera failed: '+e; startCameraBtn.disabled=false; } });
+stopCameraBtn.addEventListener('click',()=>{ if(cameraObj) cameraObj.stop(); if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; video.srcObject=null; stopCameraBtn.disabled=true; startCameraBtn.disabled=false; statusEl.textContent='Status: Camera stopped'; pushLog('system','camera_stopped'); });
+toggleBlinkBtn.addEventListener('click',()=>{ blinkEnabled=!blinkEnabled; toggleBlinkBtn.textContent=`Blink Capture: ${blinkEnabled?'ON':'OFF'}`; pushLog('system',`blink_capture_${blinkEnabled?'on':'off'}`); });
+exportLogsBtn.addEventListener('click', () => {
+    const logs = localStorage.getItem('assistLogs') || '[]';
+    const blob = new Blob([logs], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'assist_logs.json';
+    a.click();
+    URL.revokeObjectURL(url);
+
+    // ✅ update status and speak
+    setStatus('Logs exported successfully', 'success');
+    speakText('Logs exported successfully');
+    
+    pushLog('export', 'logs_exported');
+});
+clearLogsBtn.addEventListener('click', () => {
+    localStorage.removeItem(LOG_KEY); // remove stored logs
+    logsList.innerHTML = '<div class="small">No logs yet</div>'; // reset display
+    pushLog('system', 'logs_cleared'); // optional: add a system log
+    setStatus('All logs cleared', 'success');
+});
+
+renderLogs();
+</script>
+</body>
+</html>
